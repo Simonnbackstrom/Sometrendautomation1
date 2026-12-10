@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>Veckans trender - SoMe</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+  /* Force light-mode colors even when Gmail/Apple Mail apply automatic
+     dark-mode recoloring — without this, backgrounds and text get
+     inverted/adjusted in ways that can make buttons and text unreadable. */
+  :root { color-scheme: light only; supported-color-schemes: light only; }
+  [data-ogsc] .force-light-bg { background-color: inherit !important; }
+  @media (prefers-color-scheme: dark) {
+    body, .email-bg { background: #f3effa !important; }
+    .card-bg { background: #ffffff !important; color: #150B2E !important; }
+    .cta-btn { background: #7636ec !important; color: #ffffff !important; }
+  }
+  /* Mobile-first: the base inline values below (20px padding, shorter
+     cards) are the ones every client sees, including Gmail iOS — which is
+     known to strip <style> blocks entirely, unlike Gmail Android/web. This
+     query only ENHANCES to roomier desktop spacing on wider screens, so a
+     client that ignores <style> falls back to the safe mobile layout
+     instead of an unadapted desktop one that could overflow/misalign. */
+  @media screen and (min-width: 481px) {
+    .sm-px { padding-left: 36px !important; padding-right: 36px !important; }
+    .sm-hero { height: 420px !important; }
+    .sm-card { height: 260px !important; }
+    .sm-hero-inner { height: 388px !important; }
+    .sm-card-inner { height: 228px !important; }
+  }
+</style>
+<!--[if mso]>
+<style type="text/css">
+  /* Outlook desktop always renders at a fixed, desktop-like width and
+     doesn't reliably support @media queries, so the mobile-first base
+     values above would otherwise stick there too. mso conditional
+     comments (unlike @media) are reliably parsed by Outlook and ignored
+     as a plain HTML comment by every other client, so this is a safe,
+     Outlook-only way to restore the roomier desktop spacing there. */
+  .sm-px { padding-left: 36px !important; padding-right: 36px !important; }
+  .sm-hero { height: 420px !important; }
+  .sm-card { height: 260px !important; }
+  .sm-hero-inner { height: 388px !important; }
+  .sm-card-inner { height: 228px !important; }
+</style>
+<![endif]-->
+</head>
+<body class="email-bg" style="margin:0;padding:0;background:#f3effa;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<span style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Veckans starkaste trend och 4 till väntar.</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-bg" style="table-layout:fixed;width:100%;box-sizing:border-box;background:#f3effa;padding:36px 16px;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+<tr><td align="center">
+<!-- Outlook desktop doesn't support max-width at all — it only respects an
+     explicit width. Without a fallback it would stretch this container to
+     the full width of the reading pane instead of capping at 600px. This
+     mso-only "ghost table" gives Outlook a real 600px-wide box; every other
+     client ignores the conditional comment entirely and just sees the
+     fluid table below it. -->
+<!--[if mso]>
+<table role="presentation" align="center" width="600" cellpadding="0" cellspacing="0" style="width:600px;">
+<tr><td>
+<![endif]-->
+<table role="presentation" cellpadding="0" cellspacing="0" style="table-layout:fixed;max-width:600px;width:100%;">
+
+  <!-- Header band: real SoMe logo file -->
+  <tr>
+    <td class="sm-px card-bg" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:20px 20px 0 0;padding:22px 20px;border-bottom:1px solid #efeafb;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+        <tr>
+          <td style="vertical-align:middle;">
+            <img src="https://sometrendautomation1-6anu.vercel.app/Logo.png" width="110" height="61" alt="SoMe" style="display:block;width:110px;height:61px;max-width:100%;" />
+          </td>
+          <td align="right" width="140" style="vertical-align:middle;font-size:10.5px;font-weight:700;color:#8b7fae;text-transform:uppercase;letter-spacing:1.2px;">Trender</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- Card -->
+  <tr>
+    <td class="card-bg" bgcolor="#ffffff" style="background:#ffffff;border-radius:0 0 20px 20px;box-shadow:0 1px 4px rgba(0,0,0,0.05),0 14px 36px rgba(21,11,46,0.12);">
+
+      <!-- Intro -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+        <tr><td class="sm-px" style="padding:38px 20px 8px;text-align:center;">
+          <div style="font-size:26px;font-weight:800;color:#150B2E;letter-spacing:-0.5px;line-height:1.3;">Veckans trender</div>
+          <div style="font-size:15px;font-weight:500;color:#8b7fae;line-height:1.6;margin-top:10px;">Hej Anna, vi p&aring; SoMe har plockat ut veckans hetaste trender till dig inom <span style="background:linear-gradient(90deg,#5b7fff,#9333ea);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#7636ec;">Fitness &amp; Hälsa</span>.</div>
+        </td></tr>
+      </table>
+
+      <!-- Trend of the week: blurred photo hero -->
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="sm-px" style="table-layout:fixed;padding:22px 20px 0;">
+        <tr><td>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;border-collapse:separate;mso-table-lspace:0pt;mso-table-rspace:0pt;box-shadow:0 8px 24px rgba(21,11,46,0.22);border-radius:20px;">
+    <tr>
+      <td class="sm-hero" background="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090817_1b092d7c-ea66-441e-af93-3a5dfac1d47a.png&amp;w=1200&amp;fit=cover&amp;blur=12" bgcolor="#1c1033" height="480" style="background-color:#111827;background-image:url('https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090817_1b092d7c-ea66-441e-af93-3a5dfac1d47a.png&amp;w=1200&amp;fit=cover&amp;blur=12');background-size:cover;background-position:center;background-color:#1c1033;border-radius:20px;height:480px;">
+        <!--[if mso]>
+        <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:528px;height:480px;">
+        <v:fill type="frame" src="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090817_1b092d7c-ea66-441e-af93-3a5dfac1d47a.png&amp;w=1200&amp;fit=cover&amp;blur=12" color="#1c1033" />
+        <v:textbox inset="0,0,0,0">
+        <![endif]-->
+        <a href="https://app.somesoftware.io/trends" style="display:block;text-decoration:none;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background-color:#150b28;background-color:rgba(10,6,20,0.56);border-radius:20px;">
+            <tr><td style="padding:16px;">
+              
+          <table role="presentation" width="100%" height="448" class="sm-hero-inner" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+            <tr><td valign="top">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>
+            <td style="vertical-align:middle;">
+              <div style="display:inline-block;background-color:#3a2f52;background-color:rgba(255,255,255,0.16);color:#ffffff;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;border-radius:20px;">Veckans st&ouml;rsta trend</div>
+            </td>
+            <td align="right" width="26" style="vertical-align:middle;"><table role="presentation" cellpadding="0" cellspacing="0" style="width:26px;"><tr><td width="26" height="26" align="center" valign="middle" style="background-color:#7636ec;border-radius:50%;font-size:13px;font-weight:800;color:#ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.25);">1</td></tr></table></td>
+          </tr></table></td></tr>
+            <tr><td valign="bottom">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;margin-bottom:10px;"><tr><td align="center"><table role="presentation" cellpadding="0" cellspacing="0" style="width:36px;"><tr><td width="36" height="36" align="center" valign="middle" style="background-color:#111827;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">
+    <img src="https://sometrendautomation1-6anu.vercel.app/icons/tiktok.png" width="21" height="21" alt="Tiktok" style="display:block;width:21px;height:21px;max-width:100%;" />
+  </td></tr></table></td></tr></table>
+          <div style="font-size:23px;font-weight:800;color:#ffffff;letter-spacing:-0.4px;line-height:1.25;margin-bottom:6px;text-align:center;">Fixa det själv tar fart</div>
+          <div style="font-size:13.5px;font-style:italic;color:#f1edfb;color:rgba(255,255,255,0.85);margin-bottom:8px;text-align:center;">Tillväxten går rakt upp just nu.</div>
+          <div style="font-size:13.5px;color:#f8f7fd;color:rgba(255,255,255,0.92);line-height:1.6;margin-bottom:18px;text-align:center;">Ett ljudspår driver hela flödet just nu.</div>
+
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+            <tr>
+              <td style="vertical-align:middle;word-wrap:break-word;text-align:center;">
+                <span style="font-size:20px;font-weight:800;color:#c4b5fd;font-variant-numeric:tabular-nums;">+340% ökning senaste veckan</span>
+              </td>
+              <td width="90" style="vertical-align:middle;">
+                <img src="https://quickchart.io/chart?w=90&h=34&devicePixelRatio=2&bkg=transparent&c=%7B%22type%22%3A%22line%22%2C%22data%22%3A%7B%22labels%22%3A%5B0%2C1%2C2%2C3%2C4%2C5%2C6%2C7%5D%2C%22datasets%22%3A%5B%7B%22data%22%3A%5B8%2C11%2C9%2C22%2C17%2C34%2C27%2C47%5D%2C%22borderColor%22%3A%22%23c4b5fd%22%2C%22borderWidth%22%3A3%2C%22fill%22%3Afalse%2C%22tension%22%3A0.3%2C%22pointRadius%22%3A%5B0%2C0%2C0%2C0%2C0%2C0%2C0%2C5%5D%2C%22pointBackgroundColor%22%3A%22%23c4b5fd%22%2C%22pointBorderWidth%22%3A0%7D%5D%7D%2C%22options%22%3A%7B%22responsive%22%3Afalse%2C%22legend%22%3A%7B%22display%22%3Afalse%7D%2C%22scales%22%3A%7B%22xAxes%22%3A%5B%7B%22display%22%3Afalse%7D%5D%2C%22yAxes%22%3A%5B%7B%22display%22%3Afalse%7D%5D%7D%2C%22layout%22%3A%7B%22padding%22%3A2%7D%7D%7D" width="90" height="34" alt="Trendkurva senaste veckan" style="display:block;margin-left:auto;width:90px;height:34px;max-width:100%;" />
+              </td>
+            </tr>
+          </table></td></tr>
+          </table>
+            </td></tr>
+          </table>
+        </a>
+        <!--[if mso]>
+        </v:textbox>
+        </v:rect>
+        <![endif]-->
+      </td>
+    </tr>
+  </table>
+        </td></tr>
+      </table>
+
+      <!-- Divider label -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+        <tr><td class="sm-px" style="padding:30px 20px 12px;">
+          <div style="font-size:11px;font-weight:800;color:#8b7fae;text-transform:uppercase;letter-spacing:1.2px;text-align:center;border-bottom:1px solid #efeafb;padding-bottom:12px;">Fler trender att h&aring;lla koll p&aring;</div>
+        </td></tr>
+      </table>
+
+      <!-- Trend grid -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="sm-px" style="table-layout:fixed;padding:0 20px;">
+        <tr><td>
+
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+            <tr>
+              <!-- Gutter as padding on the card cells themselves, not a
+                   separate empty spacer cell — an empty cell (even with a
+                   fixed pixel width) rendered inconsistently between rows
+                   in the Gmail app, sometimes collapsing to 0. Padding on
+                   a cell that already holds content is far more reliable. -->
+              <!-- Padding lives on an inner 100%-wide table, not on the
+                   50%-width outer <td> itself — table cells add padding on
+                   top of their specified width (no border-box), so padding
+                   directly on a width="50%" cell made the row overflow its
+                   container by 2x the padding, causing a sliver of
+                   horizontal overflow at the edge in the Gmail app.
+                   table-layout:fixed on every table in this chain is what
+                   actually makes any of this hold: without it, the
+                   white-space:nowrap title/description inside each card
+                   reports its full unwrapped text width as the table's
+                   required content width, and every ancestor table quietly
+                   grows to fit it instead of respecting the 50% column —
+                   the real cause of the page-wide horizontal overflow. -->
+              <td width="50%" style="vertical-align:top;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td style="padding-right:7px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;border-collapse:separate;mso-table-lspace:0pt;mso-table-rspace:0pt;box-shadow:0 8px 24px rgba(21,11,46,0.22);border-radius:16px;">
+    <tr>
+      <td class="sm-card" background="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090817_f5100b1e-4d76-4e24-946f-5e9fa2fe9adc.png&amp;w=1200&amp;fit=cover&amp;blur=12" bgcolor="#1c1033" height="220" style="background-color:#c13584;background:linear-gradient(135deg,#833ab4 0%,#fd1d1d 55%,#fcb045 100%);background-image:url('https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090817_f5100b1e-4d76-4e24-946f-5e9fa2fe9adc.png&amp;w=1200&amp;fit=cover&amp;blur=12');background-size:cover;background-position:center;background-color:#1c1033;border-radius:16px;height:220px;">
+        <!--[if mso]>
+        <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:253px;height:220px;">
+        <v:fill type="frame" src="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090817_f5100b1e-4d76-4e24-946f-5e9fa2fe9adc.png&amp;w=1200&amp;fit=cover&amp;blur=12" color="#1c1033" />
+        <v:textbox inset="0,0,0,0">
+        <![endif]-->
+        <a href="https://app.somesoftware.io/trends" style="display:block;text-decoration:none;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background-color:#150b28;background-color:rgba(10,6,20,0.56);border-radius:16px;">
+            <tr><td style="padding:16px;">
+              
+          <table role="presentation" width="100%" height="188" class="sm-card-inner" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+            <tr><td valign="top">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>
+            <td style="vertical-align:top;"><table role="presentation" cellpadding="0" cellspacing="0" style="width:22px;"><tr><td width="22" height="22" align="center" valign="middle" style="background-color:#f3f0fb;background-color:rgba(255,255,255,0.92);border-radius:50%;font-size:11px;font-weight:800;color:#150B2E;box-shadow:0 2px 6px rgba(0,0,0,0.25);">2</td></tr></table></td>
+            <td align="right" width="32" style="vertical-align:top;"><table role="presentation" cellpadding="0" cellspacing="0" style="width:32px;"><tr><td width="32" height="32" align="center" valign="middle" style="background-color:#c13584;background:linear-gradient(135deg,#833ab4 0%,#fd1d1d 55%,#fcb045 100%);border-radius:9px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">
+    <img src="https://sometrendautomation1-6anu.vercel.app/icons/instagram.png" width="19" height="19" alt="Instagram" style="display:block;width:19px;height:19px;max-width:100%;" />
+  </td></tr></table></td>
+          </tr></table></td></tr>
+            <tr><td valign="bottom">
+                    <div style="font-size:14px;font-weight:800;color:#ffffff;line-height:1.3;margin-bottom:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Oredigerat innehåll tar över</div>
+                    <div style="font-size:11.5px;color:#f1edfb;color:rgba(255,255,255,0.85);line-height:1.5;margin-bottom:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Rått och äkta slår det polerade.</div>
+                    <div style="font-size:13px;font-weight:800;color:#c4b5fd;font-variant-numeric:tabular-nums;text-align:center;">+128%</div></td></tr>
+          </table>
+            </td></tr>
+          </table>
+        </a>
+        <!--[if mso]>
+        </v:textbox>
+        </v:rect>
+        <![endif]-->
+      </td>
+    </tr>
+  </table></td></tr></table>
+              </td>
+              <td width="50%" style="vertical-align:top;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td style="padding-left:7px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;border-collapse:separate;mso-table-lspace:0pt;mso-table-rspace:0pt;box-shadow:0 8px 24px rgba(21,11,46,0.22);border-radius:16px;">
+    <tr>
+      <td class="sm-card" background="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090349_3d6a91b4-1b5b-415c-a05d-3c4f972b08b0.png&amp;w=1200&amp;fit=cover&amp;blur=12" bgcolor="#1c1033" height="220" style="background-color:#ff0000;background-image:url('https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090349_3d6a91b4-1b5b-415c-a05d-3c4f972b08b0.png&amp;w=1200&amp;fit=cover&amp;blur=12');background-size:cover;background-position:center;background-color:#1c1033;border-radius:16px;height:220px;">
+        <!--[if mso]>
+        <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:253px;height:220px;">
+        <v:fill type="frame" src="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090349_3d6a91b4-1b5b-415c-a05d-3c4f972b08b0.png&amp;w=1200&amp;fit=cover&amp;blur=12" color="#1c1033" />
+        <v:textbox inset="0,0,0,0">
+        <![endif]-->
+        <a href="https://app.somesoftware.io/trends" style="display:block;text-decoration:none;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background-color:#150b28;background-color:rgba(10,6,20,0.56);border-radius:16px;">
+            <tr><td style="padding:16px;">
+              
+          <table role="presentation" width="100%" height="188" class="sm-card-inner" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+            <tr><td valign="top">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>
+            <td style="vertical-align:top;"><table role="presentation" cellpadding="0" cellspacing="0" style="width:22px;"><tr><td width="22" height="22" align="center" valign="middle" style="background-color:#f3f0fb;background-color:rgba(255,255,255,0.92);border-radius:50%;font-size:11px;font-weight:800;color:#150B2E;box-shadow:0 2px 6px rgba(0,0,0,0.25);">3</td></tr></table></td>
+            <td align="right" width="32" style="vertical-align:top;"><table role="presentation" cellpadding="0" cellspacing="0" style="width:32px;"><tr><td width="32" height="32" align="center" valign="middle" style="background-color:#ff0000;border-radius:9px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">
+    <img src="https://sometrendautomation1-6anu.vercel.app/icons/youtube.png" width="19" height="19" alt="Youtube" style="display:block;width:19px;height:19px;max-width:100%;" />
+  </td></tr></table></td>
+          </tr></table></td></tr>
+            <tr><td valign="bottom">
+                    <div style="font-size:14px;font-weight:800;color:#ffffff;line-height:1.3;margin-bottom:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Lugna vlogs håller kvar tittare</div>
+                    <div style="font-size:11.5px;color:#f1edfb;color:rgba(255,255,255,0.85);line-height:1.5;margin-bottom:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tittarna stannar kvar länge nu.</div>
+                    <div style="font-size:13px;font-weight:800;color:#c4b5fd;font-variant-numeric:tabular-nums;text-align:center;">+97%</div></td></tr>
+          </table>
+            </td></tr>
+          </table>
+        </a>
+        <!--[if mso]>
+        </v:textbox>
+        </v:rect>
+        <![endif]-->
+      </td>
+    </tr>
+  </table></td></tr></table>
+              </td>
+            </tr>
+          </table>
+
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;margin-top:14px;">
+            <tr>
+              <!-- Gutter as padding on the card cells themselves, not a
+                   separate empty spacer cell — an empty cell (even with a
+                   fixed pixel width) rendered inconsistently between rows
+                   in the Gmail app, sometimes collapsing to 0. Padding on
+                   a cell that already holds content is far more reliable. -->
+              <!-- Padding lives on an inner 100%-wide table, not on the
+                   50%-width outer <td> itself — table cells add padding on
+                   top of their specified width (no border-box), so padding
+                   directly on a width="50%" cell made the row overflow its
+                   container by 2x the padding, causing a sliver of
+                   horizontal overflow at the edge in the Gmail app.
+                   table-layout:fixed on every table in this chain is what
+                   actually makes any of this hold: without it, the
+                   white-space:nowrap title/description inside each card
+                   reports its full unwrapped text width as the table's
+                   required content width, and every ancestor table quietly
+                   grows to fit it instead of respecting the 50% column —
+                   the real cause of the page-wide horizontal overflow. -->
+              <td width="50%" style="vertical-align:top;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td style="padding-right:7px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;border-collapse:separate;mso-table-lspace:0pt;mso-table-rspace:0pt;box-shadow:0 8px 24px rgba(21,11,46,0.22);border-radius:16px;">
+    <tr>
+      <td class="sm-card" background="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090817_46ab00cf-3911-4c3f-bb12-7879ed1b73d0.png&amp;w=1200&amp;fit=cover&amp;blur=12" bgcolor="#1c1033" height="220" style="background-color:#111827;background-image:url('https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090817_46ab00cf-3911-4c3f-bb12-7879ed1b73d0.png&amp;w=1200&amp;fit=cover&amp;blur=12');background-size:cover;background-position:center;background-color:#1c1033;border-radius:16px;height:220px;">
+        <!--[if mso]>
+        <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:253px;height:220px;">
+        <v:fill type="frame" src="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090817_46ab00cf-3911-4c3f-bb12-7879ed1b73d0.png&amp;w=1200&amp;fit=cover&amp;blur=12" color="#1c1033" />
+        <v:textbox inset="0,0,0,0">
+        <![endif]-->
+        <a href="https://app.somesoftware.io/trends" style="display:block;text-decoration:none;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background-color:#150b28;background-color:rgba(10,6,20,0.56);border-radius:16px;">
+            <tr><td style="padding:16px;">
+              
+          <table role="presentation" width="100%" height="188" class="sm-card-inner" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+            <tr><td valign="top">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>
+            <td style="vertical-align:top;"><table role="presentation" cellpadding="0" cellspacing="0" style="width:22px;"><tr><td width="22" height="22" align="center" valign="middle" style="background-color:#f3f0fb;background-color:rgba(255,255,255,0.92);border-radius:50%;font-size:11px;font-weight:800;color:#150B2E;box-shadow:0 2px 6px rgba(0,0,0,0.25);">4</td></tr></table></td>
+            <td align="right" width="32" style="vertical-align:top;"><table role="presentation" cellpadding="0" cellspacing="0" style="width:32px;"><tr><td width="32" height="32" align="center" valign="middle" style="background-color:#111827;border-radius:9px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">
+    <img src="https://sometrendautomation1-6anu.vercel.app/icons/tiktok.png" width="19" height="19" alt="Tiktok" style="display:block;width:19px;height:19px;max-width:100%;" />
+  </td></tr></table></td>
+          </tr></table></td></tr>
+            <tr><td valign="bottom">
+                    <div style="font-size:14px;font-weight:800;color:#ffffff;line-height:1.3;margin-bottom:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Greenscreen sprider sig snabbt</div>
+                    <div style="font-size:11.5px;color:#f1edfb;color:rgba(255,255,255,0.85);line-height:1.5;margin-bottom:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Kreatörer bygger vidare på klipp.</div>
+                    <div style="font-size:13px;font-weight:800;color:#c4b5fd;font-variant-numeric:tabular-nums;text-align:center;">+74%</div></td></tr>
+          </table>
+            </td></tr>
+          </table>
+        </a>
+        <!--[if mso]>
+        </v:textbox>
+        </v:rect>
+        <![endif]-->
+      </td>
+    </tr>
+  </table></td></tr></table>
+              </td>
+              <td width="50%" style="vertical-align:top;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td style="padding-left:7px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;border-collapse:separate;mso-table-lspace:0pt;mso-table-rspace:0pt;box-shadow:0 8px 24px rgba(21,11,46,0.22);border-radius:16px;">
+    <tr>
+      <td class="sm-card" background="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090305_a3a1ab9c-b5d2-4b87-8913-5f7bc03a2733.png&amp;w=1200&amp;fit=cover&amp;blur=12" bgcolor="#1c1033" height="220" style="background-color:#c13584;background:linear-gradient(135deg,#833ab4 0%,#fd1d1d 55%,#fcb045 100%);background-image:url('https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090305_a3a1ab9c-b5d2-4b87-8913-5f7bc03a2733.png&amp;w=1200&amp;fit=cover&amp;blur=12');background-size:cover;background-position:center;background-color:#1c1033;border-radius:16px;height:220px;">
+        <!--[if mso]>
+        <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:253px;height:220px;">
+        <v:fill type="frame" src="https://images.weserv.nl/?url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Dfwd9pWNUaegAimaz2JGvZ7qj7%2Fhf_20260806_090305_a3a1ab9c-b5d2-4b87-8913-5f7bc03a2733.png&amp;w=1200&amp;fit=cover&amp;blur=12" color="#1c1033" />
+        <v:textbox inset="0,0,0,0">
+        <![endif]-->
+        <a href="https://app.somesoftware.io/trends" style="display:block;text-decoration:none;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background-color:#150b28;background-color:rgba(10,6,20,0.56);border-radius:16px;">
+            <tr><td style="padding:16px;">
+              
+          <table role="presentation" width="100%" height="188" class="sm-card-inner" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+            <tr><td valign="top">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>
+            <td style="vertical-align:top;"><table role="presentation" cellpadding="0" cellspacing="0" style="width:22px;"><tr><td width="22" height="22" align="center" valign="middle" style="background-color:#f3f0fb;background-color:rgba(255,255,255,0.92);border-radius:50%;font-size:11px;font-weight:800;color:#150B2E;box-shadow:0 2px 6px rgba(0,0,0,0.25);">5</td></tr></table></td>
+            <td align="right" width="32" style="vertical-align:top;"><table role="presentation" cellpadding="0" cellspacing="0" style="width:32px;"><tr><td width="32" height="32" align="center" valign="middle" style="background-color:#c13584;background:linear-gradient(135deg,#833ab4 0%,#fd1d1d 55%,#fcb045 100%);border-radius:9px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">
+    <img src="https://sometrendautomation1-6anu.vercel.app/icons/instagram.png" width="19" height="19" alt="Instagram" style="display:block;width:19px;height:19px;max-width:100%;" />
+  </td></tr></table></td>
+          </tr></table></td></tr>
+            <tr><td valign="bottom">
+                    <div style="font-size:14px;font-weight:800;color:#ffffff;line-height:1.3;margin-bottom:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Bilder som stoppar scrollen</div>
+                    <div style="font-size:11.5px;color:#f1edfb;color:rgba(255,255,255,0.85);line-height:1.5;margin-bottom:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Sparande skjuter i höjden snabbt.</div>
+                    <div style="font-size:13px;font-weight:800;color:#c4b5fd;font-variant-numeric:tabular-nums;text-align:center;">+51%</div></td></tr>
+          </table>
+            </td></tr>
+          </table>
+        </a>
+        <!--[if mso]>
+        </v:textbox>
+        </v:rect>
+        <![endif]-->
+      </td>
+    </tr>
+  </table></td></tr></table>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
+
+      <!-- CTA -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+        <tr><td class="sm-px" style="padding:34px 20px 12px;text-align:center;">
+          <div style="font-size:16px;font-weight:800;color:#150B2E;margin-bottom:14px;">Se vad som trendar inom <span style="background:linear-gradient(90deg,#5b7fff,#9333ea);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#7636ec;">Fitness &amp; Hälsa</span></div>
+          <!-- Bulletproof button: padding lives on the <td>, not the <a>,
+               since Outlook desktop often ignores padding on anchor tags
+               and shrinks the tap target. VML rounded-rect gives Outlook a
+               reliable filled, rounded, clickable shape underneath. -->
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+            <tr>
+              <td align="center" bgcolor="#7636ec" style="background-color:#7636ec;border-radius:12px;box-shadow:0 4px 18px rgba(118,54,236,0.35);">
+                <!--[if mso]>
+                <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="https://app.somesoftware.io/trends" style="height:52px;v-text-anchor:middle;width:220px;" arcsize="23%" stroke="f" fillcolor="#7636ec">
+                <w:anchorlock/>
+                <center>
+                <![endif]-->
+                <a href="https://app.somesoftware.io/trends" class="cta-btn" style="display:inline-block;background-color:#7636ec;color:#ffffff;text-decoration:none;font-size:15px;font-weight:800;line-height:20px;padding:16px 32px;letter-spacing:0.2px;border-radius:12px;">Se dina trender &rarr;</a>
+                <!--[if mso]>
+                </center>
+                </v:roundrect>
+                <![endif]-->
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
+
+      <!-- Footer (inside the card) -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+        <tr><td class="sm-px" style="padding:0 20px 36px;text-align:center;font-size:11.5px;color:#8b7fae;line-height:1.7;">
+          <img src="https://sometrendautomation1-6anu.vercel.app/Logo.png" width="160" height="89" alt="SoMe" style="display:block;width:160px;height:89px;max-width:100%;margin:0 auto 18px;" />
+          <div style="font-size:12px;color:#8b7fae;margin-bottom:4px;">N&auml;sta utskick kommer m&aring;ndag kl. 08:00</div>
+          Du f&aring;r detta mejl varje vecka fr&aring;n SoMe.<br>
+          <a href="https://app.somesoftware.io/unsubscribe" style="color:#8b7fae;text-decoration:underline;">Avsluta prenumerationen</a>
+        </td></tr>
+      </table>
+
+    </td>
+  </tr>
+
+</table>
+<!--[if mso]>
+</td></tr>
+</table>
+<![endif]-->
+</td></tr>
+</table>
+</body>
+</html>

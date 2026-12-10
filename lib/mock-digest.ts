@@ -1,5 +1,5 @@
 import type { Subscriber } from "./trend-data";
-import type { TrendItem } from "./email/types";
+import type { EmailAttachment, TrendItem } from "./email/types";
 import { mockSubscribers, mockTrendsByNiche } from "./mock-data";
 
 // MOCK_MODE stand-ins for the Supabase/Resend-backed functions in
@@ -12,7 +12,7 @@ export async function getMockSubscribers(): Promise<Subscriber[]> {
   return mockSubscribers;
 }
 
-export async function getMockTrendsForWeek(): Promise<Map<string, TrendItem[]>> {
+export async function getMockTrendsForNiches(): Promise<Map<string, TrendItem[]>> {
   return mockTrendsByNiche;
 }
 
@@ -30,6 +30,7 @@ export async function mockLogDigestResult(params: {
   year: number;
   status: "sent" | "failed";
   error?: string;
+  branch?: string | null;
 }): Promise<void> {
   if (params.status === "sent") {
     sentInThisProcess.add(`${params.subscriberId}:${params.week}:${params.year}`);
@@ -45,11 +46,13 @@ export async function mockSendTrendDigest(params: {
   fromName: string;
   fromEmail: string;
   replyTo: string;
+  attachments: EmailAttachment[];
 }): Promise<void> {
   console.log("[MOCK_MODE] would send email:", {
     to: params.to,
     from: `${params.fromName} <${params.fromEmail}>`,
     subject: params.subject,
     htmlLength: params.html.length,
+    inlineImages: params.attachments.map((a) => a.contentId),
   });
 }

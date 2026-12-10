@@ -6,7 +6,7 @@ import { sampleEmailRequest } from "@/lib/email/sample-data";
 // pipeline works before kicking off a full send batch.
 export async function GET() {
   try {
-    renderTrendsEmail(sampleEmailRequest);
+    await renderTrendsEmail(sampleEmailRequest);
     return NextResponse.json({ status: "ok" });
   } catch (err) {
     const message = err instanceof Error ? err.message : "template render failed";

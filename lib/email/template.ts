@@ -1,25 +1,56 @@
-import type { GenerateEmailRequest, GenerateEmailResponse, TrendItem } from "./types";
+import {
+  isTrendPlatform,
+  type EmailAttachment,
+  type GenerateEmailRequest,
+  type GenerateEmailResponse,
+  type TrendItem,
+} from "./types";
+import { CARD_RADIUS, CARD_SIZES, renderTrendCardImage, staticEmailImages, type InlineImage } from "./images";
+import { branchLabel } from "../industry";
+
+// Veckomejlet med trender — byggt efter SoMe:s design (logga, rubriken "Dina hetaste trender för veckan",
+// en stor utvald trend i stående 9:16 med texten bredvid, två mindre, veckans tips, CTA, sociala ikoner,
+// supportruta och sidfot), med innehåll som plattformens trendkort:
+// trendens riktiga bild, plattform, kreatör, visningar/likes/engagemang och
+// hashtaggar. AI-rubrik och sammanfattning finns på under 3 % av raderna, så
+// mejlet bygger på det som faktiskt finns och hittar inte på resten.
+//
+// Bilder: alla bilder bäddas in i mejlet som inline-bilagor (cid:), se
+// images.ts. Därför syns de även i Outlook/Gmail som blockerar externa
+// bilder, och inget beror på att en extern server svarar när mejlet öppnas.
 
 const DEFAULT_FROM_NAME = "SoMe";
 const DEFAULT_FROM_EMAIL = "trender@app.somesoftware.io";
-// Must be an absolute URL — recipients' mail clients can't resolve a
-// relative path like "/Logo.png" the way a browser on the same origin can.
-const LOGO_URL = "https://sometrendautomation1-6anu.vercel.app/Logo.png";
+const SUPPORT_EMAIL = "support@somesoftware.io";
 
-const PAGE_BG = "#f3effa";
-const CARD_BG = "#ffffff";
-const BORDER_SOFT = "#efeafb";
-const TEXT_PRIMARY = "#150B2E";
-const TEXT_MUTED = "#8b7fae";
-const ACCENT = "#7636ec";
+// Trendsidan i SoMe. Team-id:t spelar ingen roll för mottagaren: sidan skickar
+// en inloggad användare vidare till sitt eget team (checkAndRedirect i
+// app/dashboard/[teamId]/trends/page.tsx). /trends utan dashboard ger 404.
+export const TRENDS_URL = process.env.TRENDS_URL || "https://app.somesoftware.io/dashboard/1333/trends";
 
-// Gradient text (webkit-only): falls back to solid ACCENT purple via the
-// plain `color` value in clients that don't support background-clip:text
-// (e.g. Outlook desktop), so the highlighted word is never invisible.
-const GRADIENT_TEXT_STYLE =
-  "background:linear-gradient(90deg,#5b7fff,#9333ea);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:" +
-  ACCENT +
-  ";";
+// Länkar till SoMe:s konton (ikonerna under "Följ oss på sociala medier!").
+// Kan skrivas över med miljövariablerna om adresserna ändras.
+const SOCIAL_LINKS = {
+  linkedin: process.env.SOCIAL_LINKEDIN_URL || "https://www.linkedin.com/company/some-soft-ware/",
+  instagram: process.env.SOCIAL_INSTAGRAM_URL || "https://www.instagram.com/somesoftware.io/",
+  tiktok: process.env.SOCIAL_TIKTOK_URL || "https://www.tiktok.com/@somesoftware",
+};
+
+// Färger och typsnitt från designen.
+const TEXT = "#1a1530";
+const TEXT_MUTED = "#5b5670";
+const PURPLE = "#3b1d8f"; // etiketter, länkar, "Vi på SoMe"
+const BUTTON = "#4a1590"; // knapparna
+const LAVENDER = "#f3eefc"; // ljuslila rutor
+const LAVENDER_BAND = "#ebe4f8"; // supportbandet
+const DIVIDER = "#e7e3ef";
+const FOOTER_BG = "#f6f5f8";
+const HIGHLIGHT = "#fde68a"; // gul markering bakom supportadressen
+
+// Gmail och Outlook laddar inte webbtypsnitt — då används Georgia, som ser
+// betydligt bättre ut än Times.
+const SERIF = "'Instrument Serif',Georgia,'Times New Roman',serif";
+const SANS = "'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 function escapeHtml(input: string): string {
   return input
@@ -30,516 +61,497 @@ function escapeHtml(input: string): string {
     .replace(/'/g, "&#39;");
 }
 
-// Solid platform tile — stands in for a real content thumbnail when we don't
-// have one yet. Still gets blurred + tinted like a real photo would.
-const PLATFORM_TILE_STYLES: Record<string, string> = {
-  tiktok: "background-color:#111827;",
-  instagram: "background-color:#c13584;background:linear-gradient(135deg,#833ab4 0%,#fd1d1d 55%,#fcb045 100%);",
-  youtube: "background-color:#ff0000;",
-};
-const DEFAULT_TILE_STYLE = `background-color:${ACCENT};`;
-const PLATFORM_TILE_FALLBACK_COLORS: Record<string, string> = {
-  tiktok: "#111827",
-  instagram: "#c13584",
-  youtube: "#ff0000",
-};
-
-function platformTileStyle(platform: string): string {
-  return PLATFORM_TILE_STYLES[platform.toLowerCase()] ?? DEFAULT_TILE_STYLE;
+// Titlarna är ofta hela captions ("XG - O.R.B (Obviously Reads Bro) Official
+// Music Video 🎥"). Kortas vid ett ordbyte så att de ryms på två rader.
+function shortTitle(text: string, max: number): string {
+  // Emojis tas bort: Outlook och äldre Gmail visar dem som rutor, och i en
+  // rubrik hamnar de ofta ensamma på en egen rad.
+  const t = text
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.5 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?(–-]+$/, "")}…`;
 }
 
-// VML's <v:fill color> only accepts a flat color, not a CSS gradient —
-// used for the Outlook-only background fallback.
-function platformTileFallbackColor(platform: string): string {
-  return PLATFORM_TILE_FALLBACK_COLORS[platform.toLowerCase()] ?? ACCENT;
+function limitWords(text: string, max: number): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= max) return words.join(" ");
+  return `${words.slice(0, max).join(" ").replace(/[.,;:!?–-]+$/, "")}…`;
 }
 
-// Platform glyphs as real PNG files (not inline <svg>) — Gmail strips inline
-// SVG markup entirely out of email HTML during its sanitization pass, so
-// icons rendered as <svg> silently vanish in Gmail (web and app) even
-// though they render fine in a plain browser. PNGs referenced by URL are
-// universally supported instead. Same reasoning as LOGO_URL: must be an
-// absolute URL, a mail client can't resolve a relative path.
-const ICON_BASE_URL = "https://sometrendautomation1-6anu.vercel.app/icons";
-const PLATFORM_ICON_URLS: Record<string, string> = {
-  tiktok: `${ICON_BASE_URL}/tiktok.png`,
-  instagram: `${ICON_BASE_URL}/instagram.png`,
-  youtube: `${ICON_BASE_URL}/youtube.png`,
-};
+const compactNumber = new Intl.NumberFormat("sv-SE", { notation: "compact", maximumFractionDigits: 1 });
+const percentNumber = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 1 });
 
-const FIRST_BG = ACCENT;
-const FIRST_TEXT = "#ffffff";
-const RANK_BG = "rgba(255,255,255,0.92)";
-const RANK_TEXT = TEXT_PRIMARY;
-
-function rankBadge(rank: number, isFirst: boolean): string {
-  const size = isFirst ? 26 : 22;
-  // Outlook desktop doesn't understand rgba() and drops the whole
-  // declaration — a solid hex declared first is kept as the fallback there,
-  // while clients that do support rgba() apply the second (translucent)
-  // declaration since it comes later in the same style attribute.
-  const bg = isFirst ? `background-color:${FIRST_BG};` : `background-color:#f3f0fb;background-color:${RANK_BG};`;
-  const color = isFirst ? FIRST_TEXT : RANK_TEXT;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:${size}px;"><tr><td width="${size}" height="${size}" align="center" valign="middle" style="${bg}border-radius:50%;font-size:${isFirst ? 13 : 11}px;font-weight:800;color:${color};box-shadow:0 2px 6px rgba(0,0,0,0.25);">${rank}</td></tr></table>`;
+function platformLabel(platform: string): string {
+  return platform.toLowerCase() === "tiktok" ? "TikTok" : platform.toLowerCase() === "instagram" ? "Instagram" : platform;
 }
 
-function platformIconBadge(platform: string, size: number): string {
-  const key = platform.toLowerCase();
-  const iconUrl = PLATFORM_ICON_URLS[key];
-  const iconLabel = key.charAt(0).toUpperCase() + key.slice(1);
-  const glyphSize = Math.round(size * 0.58);
-  const glyph = iconUrl
-    ? `<img src="${iconUrl}" width="${glyphSize}" height="${glyphSize}" alt="${iconLabel}" style="display:block;width:${glyphSize}px;height:${glyphSize}px;max-width:100%;" />`
-    : `<div style="width:${Math.round(glyphSize * 0.5)}px;height:${Math.round(glyphSize * 0.5)}px;border-radius:50%;background:#fff;"></div>`;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:${size}px;"><tr><td width="${size}" height="${size}" align="center" valign="middle" style="${platformTileStyle(platform)}border-radius:${Math.round(size * 0.28)}px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">
-    ${glyph}
-  </td></tr></table>`;
+interface Stat {
+  label: string;
+  value: string;
 }
 
-// CSS filter:blur() isn't reliably supported across mail clients (Outlook
-// drops it entirely, some Gmail app versions ignore it), so instead of
-// blurring in CSS we bake the blur into the image itself via images.weserv.nl
-// (a free public image proxy). The served bytes are already blurred, so
-// every client renders it identically — no CSS feature support required.
-function blurredThumbnailUrl(url: string, pixelWidth: number): string {
-  const proxied = new URL("https://images.weserv.nl/");
-  proxied.searchParams.set("url", url);
-  proxied.searchParams.set("w", String(pixelWidth * 2)); // 2x for retina
-  proxied.searchParams.set("fit", "cover");
-  proxied.searchParams.set("blur", "12");
-  return proxied.toString();
-}
-
-function growthColors() {
-  // Lighter tint of the brand purple (not the raw ACCENT hex) for contrast
-  // against the dark photo-card overlay the number and sparkline sit on.
-  return { text: "#c4b5fd", stroke: "#c4b5fd" };
-}
-
-// The sparkline was inline <svg> like the platform icons — same problem,
-// same fix: render it server-side (via QuickChart's free chart-image API)
-// and use a plain <img>, since Gmail strips <svg> out of email HTML.
-function sparklineImageUrl(values: number[], color: string, width: number, height: number): string {
-  const pointRadius = values.map((_, i) => (i === values.length - 1 ? 5 : 0));
-  const config = {
-    type: "line",
-    data: {
-      labels: values.map((_, i) => i),
-      datasets: [
-        {
-          data: values,
-          borderColor: color,
-          borderWidth: 3,
-          fill: false,
-          tension: 0.3,
-          pointRadius,
-          pointBackgroundColor: color,
-          pointBorderWidth: 0,
-        },
-      ],
-    },
-    options: {
-      responsive: false,
-      legend: { display: false },
-      scales: { xAxes: [{ display: false }], yAxes: [{ display: false }] },
-      layout: { padding: 2 },
-    },
-  };
-  const params = new URLSearchParams({
-    w: String(width),
-    h: String(height),
-    devicePixelRatio: "2",
-    bkg: "transparent",
-    c: JSON.stringify(config),
-  });
-  return `https://quickchart.io/chart?${params.toString()}`;
-}
-
-function formatGrowth(percent: number): string {
-  const sign = percent > 0 ? "+" : "";
-  return `${sign}${percent}%`;
-}
-
-function growthSentence(percent: number): string {
-  const verb = percent >= 0 ? "ökning" : "minskning";
-  return `${formatGrowth(percent)} ${verb} senaste veckan`;
-}
-
-// Shared "photo card" shell: copy sits in normal table flow, layered on top
-// of a real HTML/CSS background image via nested tables — no
-// position:absolute, no flexbox. Both of those silently drop the overlay in
-// the Gmail app (and degrade in Outlook), leaving a bare photo with none of
-// the text visible. A background-image `<td>` with the content in an
-// ordinary nested table renders correctly everywhere, including Gmail app.
-function renderPhotoCard(params: {
-  trend: TrendItem;
-  ctaUrl: string;
-  height: number;
-  widthPx: number;
-  radius: number;
-  heightClass: string;
-  content: string;
-}): string {
-  const { trend, ctaUrl, height, widthPx, radius, heightClass, content } = params;
-  const thumb = trend.thumbnailUrl ? blurredThumbnailUrl(trend.thumbnailUrl, 600) : undefined;
-  const bgImageCss = thumb
-    ? `background-image:url('${escapeHtml(thumb)}');background-size:cover;background-position:center;`
-    : "";
-  const bgAttr = thumb ? ` background="${escapeHtml(thumb)}"` : "";
-  // Outlook desktop (Word engine) renders the `background` attribute
-  // unreliably — it can tile or misalign instead of cropping to cover like
-  // CSS background-size:cover does. VML (mso-only, ignored by every other
-  // client) gives it a precise, cropped fill instead of the default.
-  const vmlFill = thumb
-    ? `<v:fill type="frame" src="${escapeHtml(thumb)}" color="#1c1033" />`
-    : `<v:fill color="${platformTileFallbackColor(trend.platform)}" />`;
-
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;border-collapse:separate;mso-table-lspace:0pt;mso-table-rspace:0pt;box-shadow:0 8px 24px rgba(21,11,46,0.22);border-radius:${radius}px;">
-    <tr>
-      <td class="${heightClass}"${bgAttr} bgcolor="#1c1033" height="${height}" style="${platformTileStyle(trend.platform)}${bgImageCss}background-color:#1c1033;border-radius:${radius}px;height:${height}px;">
-        <!--[if mso]>
-        <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:${widthPx}px;height:${height}px;">
-        ${vmlFill}
-        <v:textbox inset="0,0,0,0">
-        <![endif]-->
-        <a href="${escapeHtml(ctaUrl)}" style="display:block;text-decoration:none;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background-color:#150b28;background-color:rgba(10,6,20,0.56);border-radius:${radius}px;">
-            <tr><td style="padding:16px;">
-              ${content}
-            </td></tr>
-          </table>
-        </a>
-        <!--[if mso]>
-        </v:textbox>
-        </v:rect>
-        <![endif]-->
-      </td>
-    </tr>
-  </table>`;
-}
-
-function renderFeaturedTrend(trend: TrendItem, ctaUrl: string): string {
-  const colors = growthColors();
-  const sparkUrl = sparklineImageUrl(trend.sparkline, colors.stroke, 90, 34);
-
-  // Mobile-first base (480px, enhanced to 420px on wider screens by the
-  // .sm-hero media query) minus the 16px top+bottom padding.
-  const heroInnerHeight = 480 - 32;
-
-  const topRow = `
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>
-            <td style="vertical-align:middle;">
-              <div style="display:inline-block;background-color:#3a2f52;background-color:rgba(255,255,255,0.16);color:#ffffff;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;border-radius:20px;">Veckans st&ouml;rsta trend</div>
-            </td>
-            <td align="right" width="26" style="vertical-align:middle;">${rankBadge(1, true)}</td>
-          </tr></table>`;
-
-  const bottomBlock = `
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;margin-bottom:10px;"><tr><td align="center">${platformIconBadge(trend.platform, 36)}</td></tr></table>
-          <div style="font-size:23px;font-weight:800;color:#ffffff;letter-spacing:-0.4px;line-height:1.25;margin-bottom:6px;text-align:center;">${escapeHtml(trend.title)}</div>
-          ${trend.leadIn ? `<div style="font-size:13.5px;font-style:italic;color:#f1edfb;color:rgba(255,255,255,0.85);margin-bottom:8px;text-align:center;">${escapeHtml(trend.leadIn)}</div>` : ""}
-          <div style="font-size:13.5px;color:#f8f7fd;color:rgba(255,255,255,0.92);line-height:1.6;margin-bottom:18px;text-align:center;">${escapeHtml(trend.description)}</div>
-
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
-            <tr>
-              <td style="vertical-align:middle;word-wrap:break-word;text-align:center;">
-                <span style="font-size:20px;font-weight:800;color:${colors.text};font-variant-numeric:tabular-nums;">${growthSentence(trend.growthPercent)}</span>
-              </td>
-              <td width="90" style="vertical-align:middle;">
-                <img src="${sparkUrl}" width="90" height="34" alt="Trendkurva senaste veckan" style="display:block;margin-left:auto;width:90px;height:34px;max-width:100%;" />
-              </td>
-            </tr>
-          </table>`;
-
-  // Top row pinned to the top, bottom block pinned to the bottom of the card
-  // (via plain table valign, not flexbox) — same "text hugs the bottom of
-  // the photo" look as before, just built out of ordinary table rows.
-  const content = `
-          <table role="presentation" width="100%" height="${heroInnerHeight}" class="sm-hero-inner" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
-            <tr><td valign="top">${topRow}</td></tr>
-            <tr><td valign="bottom">${bottomBlock}</td></tr>
-          </table>`;
-
-  return `
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="sm-px" style="table-layout:fixed;padding:22px 20px 0;">
-        <tr><td>
-          ${renderPhotoCard({ trend, ctaUrl, height: 480, widthPx: 528, radius: 20, heightClass: "sm-hero", content })}
-        </td></tr>
-      </table>`;
-}
-
-function renderTrendCard(trend: TrendItem, ctaUrl: string, rank: number): string {
-  const colors = growthColors();
-  // Mobile-first base (220px, enhanced to 260px on wider screens).
-  const cardInnerHeight = 220 - 32;
-
-  const topRow = `
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>
-            <td style="vertical-align:top;">${rankBadge(rank, false)}</td>
-            <td align="right" width="32" style="vertical-align:top;">${platformIconBadge(trend.platform, 32)}</td>
-          </tr></table>`;
-
-  const bottomBlock = `
-                    <div style="font-size:14px;font-weight:800;color:#ffffff;line-height:1.3;margin-bottom:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(trend.title)}</div>
-                    <div style="font-size:11.5px;color:#f1edfb;color:rgba(255,255,255,0.85);line-height:1.5;margin-bottom:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(trend.description)}</div>
-                    <div style="font-size:13px;font-weight:800;color:${colors.text};font-variant-numeric:tabular-nums;text-align:center;">${formatGrowth(trend.growthPercent)}</div>`;
-
-  const content = `
-          <table role="presentation" width="100%" height="${cardInnerHeight}" class="sm-card-inner" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
-            <tr><td valign="top">${topRow}</td></tr>
-            <tr><td valign="bottom">${bottomBlock}</td></tr>
-          </table>`;
-
-  return renderPhotoCard({ trend, ctaUrl, height: 220, widthPx: 253, radius: 16, heightClass: "sm-card", content });
-}
-
-function renderTrendGrid(trends: TrendItem[], ctaUrl: string, startRank: number): string {
-  const cards = trends.map((trend, i) => renderTrendCard(trend, ctaUrl, startRank + i));
-  const rows: string[] = [];
-  for (let i = 0; i < cards.length; i += 2) {
-    const left = cards[i];
-    const right = cards[i + 1];
-    rows.push(`
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;${i > 0 ? "margin-top:14px;" : ""}">
-            <tr>
-              <!-- Gutter as padding on the card cells themselves, not a
-                   separate empty spacer cell — an empty cell (even with a
-                   fixed pixel width) rendered inconsistently between rows
-                   in the Gmail app, sometimes collapsing to 0. Padding on
-                   a cell that already holds content is far more reliable. -->
-              <!-- Padding lives on an inner 100%-wide table, not on the
-                   50%-width outer <td> itself — table cells add padding on
-                   top of their specified width (no border-box), so padding
-                   directly on a width="50%" cell made the row overflow its
-                   container by 2x the padding, causing a sliver of
-                   horizontal overflow at the edge in the Gmail app.
-                   table-layout:fixed on every table in this chain is what
-                   actually makes any of this hold: without it, the
-                   white-space:nowrap title/description inside each card
-                   reports its full unwrapped text width as the table's
-                   required content width, and every ancestor table quietly
-                   grows to fit it instead of respecting the 50% column —
-                   the real cause of the page-wide horizontal overflow. -->
-              <td width="50%" style="vertical-align:top;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td style="padding-right:7px;">${left}</td></tr></table>
-              </td>
-              <td width="50%" style="vertical-align:top;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td style="padding-left:7px;">${right ?? ""}</td></tr></table>
-              </td>
-            </tr>
-          </table>`);
+// Trendens riktiga siffror — bara de som finns på raden.
+function trendStats(trend: TrendItem): Stat[] {
+  const stats: Stat[] = [];
+  if (typeof trend.growthPercent === "number") {
+    stats.push({ label: "Tillväxt", value: `${trend.growthPercent > 0 ? "+" : ""}${trend.growthPercent}\u00a0%` });
   }
-  return rows.join("\n");
+  if (typeof trend.views === "number" && trend.views > 0) stats.push({ label: "Visningar", value: compactNumber.format(trend.views) });
+  if (typeof trend.likes === "number" && trend.likes > 0) stats.push({ label: "Likes", value: compactNumber.format(trend.likes) });
+  // Samma regel som plattformen: 0 eller över 100 % är inte ett mätvärde.
+  if (typeof trend.engagement === "number" && trend.engagement > 0 && trend.engagement <= 1) {
+    stats.push({ label: "Engagemang", value: `${percentNumber.format(trend.engagement * 100)}\u00a0%` });
+  }
+  return stats;
+}
+
+// Etiketterna som ritas på kortbilden, t.ex. "2,4 mn visningar". På de små
+// korten bara siffran ("11,8 %"), som plattformens trendkort — kortet krymps
+// på mobilen och en lång etikett blir oläslig.
+function imageBadges(trend: TrendItem, short = false): string[] {
+  if (short) {
+    const stats = trendStats(trend);
+    const pick =
+      stats.find((st) => st.label === "Engagemang") ??
+      stats.find((st) => st.label === "Tillväxt") ??
+      stats.find((st) => st.label === "Visningar");
+    if (!pick) return [];
+    const value = pick.value.replace("\u00a0", " ");
+    return [pick.label === "Visningar" ? `${value} visn.` : value];
+  }
+  const out: string[] = [];
+  for (const st of trendStats(trend)) {
+    if (st.label === "Visningar") out.push(`${st.value} visningar`);
+    if (st.label === "Engagemang") out.push(`${st.value.replace("\u00a0", " ")} engagemang`);
+    if (st.label === "Tillväxt") out.push(`${st.value.replace("\u00a0", " ")} senaste veckan`);
+  }
+  if (out.length === 0) {
+    const likes = trendStats(trend).find((st) => st.label === "Likes");
+    if (likes) out.push(`${likes.value} likes`);
+  }
+  // Engagemang först på de små korten, som i plattformen.
+  return out.sort((a, b) => Number(b.includes("engagemang")) - Number(a.includes("engagemang")));
+}
+
+function hashtagLine(trend: TrendItem, max: number): string {
+  return (trend.hashtags ?? []).slice(0, max).map((t) => `#${t}`).join(" ");
+}
+
+// ---------------------------------------------------------------------------
+// Byggstenar
+// ---------------------------------------------------------------------------
+
+function button(label: string, href: string): string {
+  return `<table role="presentation" class="btn" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 0 0;">
+  <tr>
+    <td align="center" bgcolor="${BUTTON}" style="background-color:${BUTTON};border-radius:999px;">
+      <!--[if mso]>
+      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${escapeHtml(href)}" style="height:48px;v-text-anchor:middle;width:230px;" arcsize="50%" stroke="f" fillcolor="${BUTTON}">
+      <w:anchorlock/><center style="color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">${label}</center>
+      </v:roundrect>
+      <![endif]-->
+      <!--[if !mso]><!-->
+      <a href="${escapeHtml(href)}" class="btn-a" style="display:inline-block;padding:15px 32px;font-family:${SANS};font-size:15px;font-weight:700;line-height:18px;color:#ffffff;text-decoration:none;border-radius:999px;">${label}</a>
+      <!--<![endif]-->
+    </td>
+  </tr>
+</table>`;
+}
+
+function centeredButton(label: string, href: string): string {
+  return button(label, href).replace("margin:0 auto 0 0;", "margin:0 auto;");
+}
+
+function divider(): string {
+  return `<tr><td class="px" style="padding:0 36px;"><div style="height:1px;line-height:1px;font-size:1px;background-color:${DIVIDER};">&nbsp;</div></td></tr>`;
+}
+
+function cardImage(src: string, href: string, width: number, height: number, alt: string, radius = 16): string {
+  return `<a href="${escapeHtml(href)}" style="text-decoration:none;display:block;"><img src="${src}" width="${width}" height="${height}" alt="${escapeHtml(alt)}" class="card-img" style="display:block;width:100%;max-width:${width}px;height:auto;border:0;outline:none;border-radius:${radius}px;" /></a>`;
+}
+
+function smallTrend(trend: TrendItem, imageSrc: string, ctaUrl: string): string {
+  const { width, height } = CARD_SIZES.small;
+  // Kortet leder in i SoMe, inte till TikTok/Instagram: mejlet ska få
+  // mottagaren att logga in och se sina trender där.
+  const href = ctaUrl;
+  const meta = [trend.leadIn, platformLabel(trend.platform)].filter(Boolean).join(" · ");
+  const desc = trend.description ? limitWords(trend.description, 25) : "";
+  const tags = hashtagLine(trend, 3);
+  return `${cardImage(imageSrc, href, width, height, `${trend.title} på ${platformLabel(trend.platform)}`)}
+  <div class="sm-meta" style="font-family:${SANS};font-size:12px;font-weight:600;color:${TEXT_MUTED};margin:14px 0 4px;">${escapeHtml(meta)}</div>
+  <div class="serif sm-title" style="font-family:${SERIF};font-size:22px;line-height:1.2;color:${TEXT};margin:0 0 8px;">${escapeHtml(shortTitle(trend.title, 44))}</div>
+  ${desc ? `<div class="sm-desc" style="font-family:${SANS};font-size:13px;line-height:1.55;color:${TEXT_MUTED};margin:0 0 8px;">${escapeHtml(desc)}</div>` : ""}
+  ${tags ? `<div class="sm-tags" style="font-family:${SANS};font-size:12px;line-height:1.5;color:${PURPLE};margin:0 0 10px;">${escapeHtml(tags)}</div>` : ""}
+  <a href="${escapeHtml(href)}" class="sm-link" style="font-family:${SANS};font-size:13px;font-weight:700;color:${PURPLE};text-decoration:none;">Se trenden i SoMe &rarr;</a>`;
+}
+
+// "Siffrorna bakom trenden": ljuslila ruta med etiketter i versaler ovanför
+// värdena. Står i textspalten bredvid den stående bilden.
+function statsBox(trend: TrendItem): string {
+  const stats = trendStats(trend);
+  if (stats.length === 0) return "";
+  const cells = stats
+    .map(
+      (st) => `<td valign="top" align="center" class="stat" width="${Math.floor(100 / stats.length)}%" style="padding:0 2px;text-align:center;">
+          <div class="stat-lbl" style="font-family:${SANS};font-size:10px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;text-transform:uppercase;color:${TEXT_MUTED};">${st.label}</div>
+          <div class="stat-val" style="font-family:${SANS};font-size:18px;font-weight:700;color:${PURPLE};margin-top:2px;white-space:nowrap;">${escapeHtml(st.value)}</div>
+        </td>`
+    )
+    .join("");
+  return `<table role="presentation" class="hero-stats" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:18px;">
+      <tr><td class="box-stats" align="center" bgcolor="${LAVENDER}" style="background-color:${LAVENDER};border-radius:12px;padding:12px 8px 14px;text-align:center;">
+        <div class="stats-title" style="font-family:${SANS};font-size:12px;font-weight:700;color:${PURPLE};margin-bottom:8px;">Siffrorna bakom trenden</div>
+        <table role="presentation" class="stat-table" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${cells}</tr></table>
+      </td></tr>
+    </table>`;
+}
+
+// Förhandstexten i inkorgen. Kompletterar ämnesraden ("Dina hetaste trender
+// för veckan") i stället för att upprepa den.
+function previewTextFor(niche: string): string {
+  return `Se vad som tar fart inom ${branchLabel(niche)} och logga in i SoMe för att se alla dina trender.`;
 }
 
 function renderPlainText(
   data: GenerateEmailRequest,
-  featured: TrendItem,
-  rest: TrendItem[],
+  trends: TrendItem[],
   ctaUrl: string,
   unsubscribeUrl: string
 ): string {
-  const rows = rest
-    .map(
-      (trend, i) =>
-        `${i + 2}. ${trend.title} (${trend.platform.toUpperCase()}) ${formatGrowth(trend.growthPercent)}\n   ${trend.description}`
-    )
-    .join("\n\n");
-
+  const [featured, ...rest] = trends;
   return [
-    "Veckans trender",
+    // Första raden visas som förhandstext i inkorgen (t.ex. Gmail-appen), så
+    // den får inte upprepa ämnesraden och skrivs utan versaler.
+    previewTextFor(data.niche),
     "",
-    `Hej ${data.recipientName}, vi på SoMe har plockat ut veckans hetaste trender till dig inom ${data.niche}.`,
+    `Din hetaste trend just nu · ${platformLabel(featured.platform)}`,
+    featured.title,
+    ...(featured.leadIn ? [featured.leadIn] : []),
+    ...(featured.description ? [limitWords(featured.description, 40)] : []),
+    trendStats(featured).map((st) => `${st.label}: ${st.value}`).join(" · "),
+    hashtagLine(featured, 4),
+    ...(featured.howToUse ? ["", `Så kan du använda den: ${featured.howToUse}`] : []),
     "",
-    "VECKANS STÖRSTA TREND",
-    `${featured.title} (${featured.platform.toUpperCase()}). ${growthSentence(featured.growthPercent)}`,
-    featured.description,
+    `Se trenden i SoMe: ${ctaUrl}`,
     "",
-    "FLER TRENDER ATT HÅLLA KOLL PÅ",
-    rows,
+    ...(rest.length > 0
+      ? [
+          "Fler av dina trender den här veckan",
+          ...rest.map(
+            (t) =>
+              `- ${t.title} (${platformLabel(t.platform)}${t.leadIn ? `, ${t.leadIn}` : ""}): ${trendStats(t)
+                .map((st) => `${st.label.toLowerCase()} ${st.value}`)
+                .join(", ")}`
+          ),
+          `Se dem i SoMe: ${ctaUrl}`,
+          "",
+        ]
+      : []),
+    "Tips från oss: Häng på medan trenden är het",
+    "Med trender räcker det att vara tidig, det behöver inte bli perfekt. Spara ljudet eller formatet direkt, spela in i mobilen och ge det din egen twist. I SoMe ser du vilka trender som passar dig bäst just nu.",
     "",
-    `Se dina trender: ${ctaUrl}`,
+    `Logga in och se alla dina trender: ${ctaUrl}`,
     "",
-    `Avsluta prenumerationen: ${unsubscribeUrl}`,
+    "Lycka till med innehållet den här veckan!",
+    "Vi på SoMe",
+    "",
+    `Frågor, feedback eller vill du bli PRO-användare? Mejla ${SUPPORT_EMAIL}`,
+    "",
+    `Du får det här mejlet varje vecka med trender inom ${branchLabel(data.niche)} från SoMe.`,
+    `Vill du inte längre få våra utskick? Avregistrera dig här: ${unsubscribeUrl}`,
   ].join("\n");
 }
 
-export function renderTrendsEmail(data: GenerateEmailRequest): GenerateEmailResponse {
-  if (data.trends.length < 1) {
-    throw new Error("at least one trend is required");
+// ---------------------------------------------------------------------------
+// Mejlet
+// ---------------------------------------------------------------------------
+
+export interface RenderOptions {
+  /**
+   * "cid" (standard): bilderna refereras som cid: och skickas som inline-bilagor
+   * — det som används i riktiga utskick.
+   * "data-uri": bilderna läggs direkt i HTML:en — bara för förhandsvisning i
+   * webbläsaren (GET /api/generate-email). Använd inte i mejl: Gmail visar inte data-URI:er.
+   */
+  imageMode?: "cid" | "data-uri";
+}
+
+export async function renderTrendsEmail(
+  data: GenerateEmailRequest,
+  options: RenderOptions = {}
+): Promise<GenerateEmailResponse> {
+  // Bara TikTok och Instagram, och designen har plats för tre trender.
+  const trends = data.trends.filter((t) => isTrendPlatform(t.platform)).slice(0, 3);
+  if (trends.length < 1) {
+    throw new Error("at least one TikTok or Instagram trend is required");
   }
 
-  const [featured, ...rest] = data.trends;
-  const ctaUrl = data.ctaUrl ?? "#";
+  const [featured, ...rest] = trends;
+  const ctaUrl = data.ctaUrl ?? TRENDS_URL;
   const unsubscribeUrl = data.unsubscribeUrl ?? "#";
   const fromName = data.fromName ?? DEFAULT_FROM_NAME;
   const fromEmail = data.fromEmail ?? DEFAULT_FROM_EMAIL;
   const replyTo = data.replyTo ?? fromEmail;
-  const subject = `Veckans trender, vecka ${data.weekNumber}`;
-  const previewText = `Veckans starkaste trend och ${rest.length} till väntar.`;
+  const nicheLabel = branchLabel(data.niche);
+  const subject = "Dina hetaste trender för veckan";
+  const previewText = previewTextFor(data.niche);
 
-  const gridHtml = renderTrendGrid(rest, ctaUrl, 2);
+  // Bilder: statiska + ett kort per trend (byggs parallellt).
+  const [statics, ...cards] = await Promise.all([
+    staticEmailImages(),
+    ...trends.map((t, i) =>
+      renderTrendCardImage(
+        i === 0
+          ? {
+              thumbnailUrl: t.thumbnailUrl,
+              platform: t.platform,
+              rank: 1,
+              badges: [],
+              creator: t.leadIn,
+              likes: typeof t.likes === "number" && t.likes > 0 ? compactNumber.format(t.likes) : undefined,
+              views: typeof t.views === "number" && t.views > 0 ? compactNumber.format(t.views) : undefined,
+            }
+          : { thumbnailUrl: t.thumbnailUrl, platform: t.platform, rank: i + 1, badges: imageBadges(t, true) },
+        i === 0 ? "hero" : "small"
+      )
+    ),
+  ]);
+  const images: InlineImage[] = [
+    ...statics,
+    ...cards.map((content, i) => ({
+      contentId: `trend-${i + 1}`,
+      filename: `trend-${i + 1}.jpg`,
+      contentType: "image/jpeg" as const,
+      content,
+    })),
+  ];
+  const src = (contentId: string): string => {
+    const img = images.find((i) => i.contentId === contentId);
+    if (!img) throw new Error(`missing image ${contentId}`);
+    return options.imageMode === "data-uri"
+      ? `data:${img.contentType};base64,${img.content.toString("base64")}`
+      : `cid:${img.contentId}`;
+  };
+
+  const hero = CARD_SIZES.hero;
+  const featuredHref = ctaUrl;
+  const featuredTags = hashtagLine(featured, 4);
+
+  const smallTrendsRow =
+    rest.length === 0
+      ? ""
+      : `
+  <tr><td class="px m-center" align="center" style="padding:36px 36px 8px;text-align:center;">
+    <div class="serif h2" style="font-family:${SERIF};font-size:32px;line-height:1.15;color:${TEXT};">Fler av dina trender den&nbsp;h&auml;r&nbsp;veckan</div>
+  </td></tr>
+  <tr><td class="px" style="padding:16px 36px 8px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;">
+      <tr>
+        <td class="col col-left m-center" width="50%" valign="top" align="center" style="padding-right:8px;text-align:center;">${smallTrend(rest[0], src("trend-2"), ctaUrl)}</td>
+        <td class="col col-right m-center" width="50%" valign="top" align="center" style="padding-left:8px;text-align:center;">${rest[1] ? smallTrend(rest[1], src("trend-3"), ctaUrl) : ""}</td>
+      </tr>
+    </table>
+  </td></tr>`;
 
   const html = `<!DOCTYPE html>
-<html lang="sv">
+<html lang="sv" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light only">
-<title>Veckans trender - SoMe</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+<title>Dina trender | SoMe</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <style>
-  /* Force light-mode colors even when Gmail/Apple Mail apply automatic
-     dark-mode recoloring — without this, backgrounds and text get
-     inverted/adjusted in ways that can make buttons and text unreadable. */
   :root { color-scheme: light only; supported-color-schemes: light only; }
-  [data-ogsc] .force-light-bg { background-color: inherit !important; }
-  @media (prefers-color-scheme: dark) {
-    body, .email-bg { background: #f3effa !important; }
-    .card-bg { background: #ffffff !important; color: #150B2E !important; }
-    .cta-btn { background: #7636ec !important; color: #ffffff !important; }
-  }
-  /* Mobile-first: the base inline values below (20px padding, shorter
-     cards) are the ones every client sees, including Gmail iOS — which is
-     known to strip <style> blocks entirely, unlike Gmail Android/web. This
-     query only ENHANCES to roomier desktop spacing on wider screens, so a
-     client that ignores <style> falls back to the safe mobile layout
-     instead of an unadapted desktop one that could overflow/misalign. */
-  @media screen and (min-width: 481px) {
-    .sm-px { padding-left: 36px !important; padding-right: 36px !important; }
-    .sm-hero { height: 420px !important; }
-    .sm-card { height: 260px !important; }
-    .sm-hero-inner { height: 388px !important; }
-    .sm-card-inner { height: 228px !important; }
+  body { margin:0; padding:0; -webkit-text-size-adjust:100%; }
+  a { color:${PURPLE}; }
+  /* Mobil: samma layout som på datorn men tätare och med större tryckytor.
+     De två små trenderna ligger kvar sida vid sida, som i designen. */
+  @media screen and (max-width: 600px) {
+    .px { padding-left:18px !important; padding-right:18px !important; }
+    .h1 { font-size:34px !important; }
+    .h-title { font-size:28px !important; }
+    .h2 { font-size:26px !important; }
+    .h2-cta { font-size:30px !important; }
+    .h3 { font-size:24px !important; }
+    .box { padding:18px 18px 20px !important; }
+    .col-left { padding-right:6px !important; }
+    .col-right { padding-left:6px !important; }
+    .sm-meta { font-size:11px !important; margin-top:10px !important; }
+    .sm-desc, .sm-tags { font-size:12px !important; }
+    .btn-row, .btn { width:100% !important; }
+    .stack { display:block !important; width:100% !important; padding:0 !important; }
+    /* Den stora trenden: bilden och rubriken sida vid sida, siffrorna och
+       knappen i full bredd under, så att inget trängs på smala skärmar */
+    .desk-only { display:none !important; }
+    .mob-only { display:block !important; max-height:none !important; overflow:visible !important; padding-top:16px !important; }
+    .hero-img { width:46% !important; }
+    .hero-text { padding-left:14px !important; }
+    .hero-label { font-size:10px !important; letter-spacing:0.8px !important; }
+    .hero-title { font-size:20px !important; line-height:1.18 !important; margin:6px 0 6px !important; }
+    .hero-meta { font-size:12px !important; margin-bottom:6px !important; }
+    .hero-desc { display:none !important; }
+    .hero-tags { font-size:12px !important; margin-top:4px !important; }
+    .stack-center { text-align:center !important; padding-top:16px !important; }
+    .btn-a { display:block !important; text-align:center !important; }
+    /* Allt centrerat på mobilen */
+    .m-center, .m-center div { text-align:center !important; }
+    .card-img { margin:0 auto !important; }
+    /* Små kort: luftigare och utan hashtaggar (för trångt i en smal spalt) */
+    .sm-tags { display:none !important; }
+    .sm-title { font-size:17px !important; line-height:1.22 !important; margin-bottom:6px !important; }
+    .sm-desc { margin-bottom:10px !important; }
   }
 </style>
-<!--[if mso]>
-<style type="text/css">
-  /* Outlook desktop always renders at a fixed, desktop-like width and
-     doesn't reliably support @media queries, so the mobile-first base
-     values above would otherwise stick there too. mso conditional
-     comments (unlike @media) are reliably parsed by Outlook and ignored
-     as a plain HTML comment by every other client, so this is a safe,
-     Outlook-only way to restore the roomier desktop spacing there. */
-  .sm-px { padding-left: 36px !important; padding-right: 36px !important; }
-  .sm-hero { height: 420px !important; }
-  .sm-card { height: 260px !important; }
-  .sm-hero-inner { height: 388px !important; }
-  .sm-card-inner { height: 228px !important; }
-</style>
-<![endif]-->
+<!--[if mso]><style>.serif{font-family:Georgia,serif !important;}</style><![endif]-->
 </head>
-<body class="email-bg" style="margin:0;padding:0;background:${PAGE_BG};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-<span style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(previewText)}</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-bg" style="table-layout:fixed;width:100%;box-sizing:border-box;background:${PAGE_BG};padding:36px 16px;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+<body style="margin:0;padding:0;background-color:#ffffff;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(previewText)}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;">
 <tr><td align="center">
-<!-- Outlook desktop doesn't support max-width at all — it only respects an
-     explicit width. Without a fallback it would stretch this container to
-     the full width of the reading pane instead of capping at 600px. This
-     mso-only "ghost table" gives Outlook a real 600px-wide box; every other
-     client ignores the conditional comment entirely and just sees the
-     fluid table below it. -->
-<!--[if mso]>
-<table role="presentation" align="center" width="600" cellpadding="0" cellspacing="0" style="width:600px;">
-<tr><td>
-<![endif]-->
-<table role="presentation" cellpadding="0" cellspacing="0" style="table-layout:fixed;max-width:600px;width:100%;">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
 
-  <!-- Header band: real SoMe logo file -->
-  <tr>
-    <td class="sm-px card-bg" bgcolor="${CARD_BG}" style="background-color:${CARD_BG};border-radius:20px 20px 0 0;padding:22px 20px;border-bottom:1px solid ${BORDER_SOFT};">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
-        <tr>
-          <td style="vertical-align:middle;">
-            <img src="${LOGO_URL}" width="110" height="61" alt="SoMe" style="display:block;width:110px;height:61px;max-width:100%;" />
-          </td>
-          <td align="right" width="140" style="vertical-align:middle;font-size:10.5px;font-weight:700;color:${TEXT_MUTED};text-transform:uppercase;letter-spacing:1.2px;">Trender</td>
-        </tr>
-      </table>
-    </td>
-  </tr>
+  <!-- Logga -->
+  <tr><td align="center" style="padding:36px 20px 8px;">
+    <img src="${src("some-logo")}" width="96" height="47" alt="SoMe" style="display:block;width:96px;height:auto;border:0;" />
+  </td></tr>
 
-  <!-- Card -->
-  <tr>
-    <td class="card-bg" bgcolor="${CARD_BG}" style="background:${CARD_BG};border-radius:0 0 20px 20px;box-shadow:0 1px 4px rgba(0,0,0,0.05),0 14px 36px rgba(21,11,46,0.12);">
+  <!-- Hälsning -->
+  <tr><td class="px" align="center" style="padding:24px 36px 0;">
+    <div class="h1 serif" style="font-family:${SERIF};font-size:44px;line-height:1.1;color:${TEXT};">Dina hetaste trender f&ouml;r&nbsp;veckan</div>
+    <div style="font-family:${SANS};font-size:15px;line-height:1.65;color:${TEXT_MUTED};margin-top:18px;">H&auml;r &auml;r de hetaste trenderna i din bransch, <strong style="color:${PURPLE};">${escapeHtml(nicheLabel)}</strong>, just nu. Logga in i SoMe f&ouml;r att se alla dina trender.</div>
+  </td></tr>
 
-      <!-- Intro -->
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
-        <tr><td class="sm-px" style="padding:38px 20px 8px;text-align:center;">
-          <div style="font-size:26px;font-weight:800;color:${TEXT_PRIMARY};letter-spacing:-0.5px;line-height:1.3;">Veckans trender</div>
-          <div style="font-size:15px;font-weight:500;color:${TEXT_MUTED};line-height:1.6;margin-top:10px;">Hej ${escapeHtml(data.recipientName)}, vi p&aring; SoMe har plockat ut veckans hetaste trender till dig inom <span style="${GRADIENT_TEXT_STYLE}">${escapeHtml(data.niche)}</span>.</div>
-        </td></tr>
-      </table>
+  <!-- Din hetaste trend: stående bild som i appen, texten till höger -->
+  <tr><td class="px" style="padding:36px 36px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td class="hero-img" width="${hero.width}" valign="middle" style="width:${hero.width}px;">
+          ${cardImage(src("trend-1"), featuredHref, hero.width, hero.height, `${featured.title} på ${platformLabel(featured.platform)}`, CARD_RADIUS.hero)}
+        </td>
+        <td class="hero-text" valign="middle" style="text-align:left;padding-left:24px;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
+          <div class="hero-label" style="font-family:${SANS};font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:${PURPLE};">Din hetaste trend just nu</div>
+          <div class="serif hero-title" style="font-family:${SERIF};font-size:28px;line-height:1.15;color:${TEXT};margin:10px 0 8px;">${escapeHtml(shortTitle(featured.title, 60))}</div>
+          <div class="hero-meta" style="font-family:${SANS};font-size:13px;font-weight:600;color:${TEXT_MUTED};margin-bottom:12px;">${escapeHtml([featured.leadIn, platformLabel(featured.platform)].filter(Boolean).join(" · "))}</div>
+          ${featured.description ? `<div class="hero-desc" style="font-family:${SANS};font-size:14px;line-height:1.6;color:${TEXT_MUTED};">${escapeHtml(limitWords(featured.description, 32))}</div>` : ""}
+          ${featuredTags ? `<div class="hero-tags" style="font-family:${SANS};font-size:13px;line-height:1.5;color:${PURPLE};margin-top:10px;">${escapeHtml(featuredTags)}</div>` : ""}
+          <div class="desk-only">
+            ${statsBox(featured)}
+            <div class="hero-btn" style="margin-top:20px;">${button("Se trenden i SoMe", ctaUrl)}</div>
+          </div>
+        </td>
+      </tr>
+      <!-- Mobil: siffrorna och knappen i full bredd under bilden, så att de får plats på alla skärmar -->
+      <tr><td colspan="2" style="padding:0;">
+        <div class="mob-only" style="display:none;max-height:0;overflow:hidden;mso-hide:all;">
+          ${statsBox(featured)}
+          <div style="margin-top:14px;">${centeredButton("Se trenden i SoMe", ctaUrl)}</div>
+        </div>
+      </td></tr>
+    </table>
+  </td></tr>
+  ${
+    featured.howToUse
+      ? `<tr><td class="px" style="padding:12px 36px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr><td class="box m-center" bgcolor="${LAVENDER}" style="background-color:${LAVENDER};border-radius:12px;padding:16px 18px;">
+        <div style="font-family:${SANS};font-size:13px;font-weight:700;color:${PURPLE};margin-bottom:6px;">S&aring; kan du anv&auml;nda den</div>
+        <div style="font-family:${SANS};font-size:14px;line-height:1.55;color:${TEXT};">${escapeHtml(featured.howToUse)}</div>
+      </td></tr>
+    </table>
+  </td></tr>`
+      : ""
+  }
+  <tr><td style="padding:0 0 36px;font-size:0;line-height:0;">&nbsp;</td></tr>
 
-      <!-- Trend of the week: blurred photo hero -->
-${renderFeaturedTrend(featured, ctaUrl)}
+  ${divider()}
 
-      <!-- Divider label -->
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
-        <tr><td class="sm-px" style="padding:30px 20px 12px;">
-          <div style="font-size:11px;font-weight:800;color:${TEXT_MUTED};text-transform:uppercase;letter-spacing:1.2px;text-align:center;border-bottom:1px solid ${BORDER_SOFT};padding-bottom:12px;">Fler trender att h&aring;lla koll p&aring;</div>
-        </td></tr>
-      </table>
+  <!-- Fler trender -->
+  ${smallTrendsRow}
 
-      <!-- Trend grid -->
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="sm-px" style="table-layout:fixed;padding:0 20px;">
-        <tr><td>
-${gridHtml}
-        </td></tr>
-      </table>
+  <!-- Veckans tips -->
+  <tr><td class="px" style="padding:20px 36px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr><td class="box m-center" bgcolor="${LAVENDER}" style="background-color:${LAVENDER};border:1px solid #e4dafa;border-radius:16px;padding:26px 26px 28px;">
+        <div style="font-family:${SANS};font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:${PURPLE};">Tips fr&aring;n oss</div>
+        <div class="serif h3" style="font-family:${SERIF};font-size:28px;line-height:1.15;color:${TEXT};margin:10px 0 10px;">H&auml;ng p&aring; medan trenden &auml;r het</div>
+        <div style="font-family:${SANS};font-size:14px;line-height:1.6;color:${TEXT};">Med trender r&auml;cker det att vara tidig, det beh&ouml;ver inte bli perfekt. Spara ljudet eller formatet direkt, spela in i mobilen och ge det din egen twist. I SoMe ser du vilka trender som passar dig b&auml;st just nu.</div>
+      </td></tr>
+    </table>
+  </td></tr>
 
-      <!-- CTA -->
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
-        <tr><td class="sm-px" style="padding:34px 20px 12px;text-align:center;">
-          <div style="font-size:16px;font-weight:800;color:${TEXT_PRIMARY};margin-bottom:14px;">Se vad som trendar inom <span style="${GRADIENT_TEXT_STYLE}">${escapeHtml(data.niche)}</span></div>
-          <!-- Bulletproof button: padding lives on the <td>, not the <a>,
-               since Outlook desktop often ignores padding on anchor tags
-               and shrinks the tap target. VML rounded-rect gives Outlook a
-               reliable filled, rounded, clickable shape underneath. -->
-          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
-            <tr>
-              <td align="center" bgcolor="${ACCENT}" style="background-color:${ACCENT};border-radius:12px;box-shadow:0 4px 18px rgba(118,54,236,0.35);">
-                <!--[if mso]>
-                <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${escapeHtml(ctaUrl)}" style="height:52px;v-text-anchor:middle;width:220px;" arcsize="23%" stroke="f" fillcolor="${ACCENT}">
-                <w:anchorlock/>
-                <center>
-                <![endif]-->
-                <a href="${escapeHtml(ctaUrl)}" class="cta-btn" style="display:inline-block;background-color:${ACCENT};color:#ffffff;text-decoration:none;font-size:15px;font-weight:800;line-height:20px;padding:16px 32px;letter-spacing:0.2px;border-radius:12px;">Se dina trender &rarr;</a>
-                <!--[if mso]>
-                </center>
-                </v:roundrect>
-                <![endif]-->
-              </td>
-            </tr>
-          </table>
-        </td></tr>
-      </table>
+  <!-- Se vad som trendar -->
+  <tr><td class="px" align="center" style="padding:48px 36px 0;">
+    <div class="serif h2-cta" style="font-family:${SERIF};font-size:38px;line-height:1.15;color:${TEXT};">Se alla dina trender i&nbsp;SoMe</div>
+    <div style="font-family:${SANS};font-size:15px;line-height:1.65;color:${TEXT_MUTED};margin:14px 0 24px;">Logga in f&ouml;r att se alla trender inom ${escapeHtml(nicheLabel)}, uppdaterade l&ouml;pande, och hitta inspiration till ditt n&auml;sta inl&auml;gg.</div>
+    ${centeredButton("Logga in och se dina trender", ctaUrl)}
+  </td></tr>
+  <tr><td class="px" align="center" style="padding:32px 36px 36px;">
+    <div style="font-family:${SANS};font-size:14px;color:${TEXT_MUTED};">Lycka till med inneh&aring;llet den h&auml;r veckan!</div>
+    <div class="serif" style="font-family:${SERIF};font-size:24px;color:${PURPLE};margin-top:4px;">Vi p&aring; SoMe</div>
+  </td></tr>
 
-      <!-- Footer (inside the card) -->
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
-        <tr><td class="sm-px" style="padding:0 20px 36px;text-align:center;font-size:11.5px;color:${TEXT_MUTED};line-height:1.7;">
-          <img src="${LOGO_URL}" width="160" height="89" alt="SoMe" style="display:block;width:160px;height:89px;max-width:100%;margin:0 auto 18px;" />
-          <div style="font-size:12px;color:${TEXT_MUTED};margin-bottom:4px;">N&auml;sta utskick kommer m&aring;ndag kl. 08:00</div>
-          Du f&aring;r detta mejl varje vecka fr&aring;n SoMe.<br>
-          <a href="${escapeHtml(unsubscribeUrl)}" style="color:${TEXT_MUTED};text-decoration:underline;">Avsluta prenumerationen</a>
-        </td></tr>
-      </table>
+  ${divider()}
 
-    </td>
-  </tr>
+  <!-- Sociala medier -->
+  <tr><td align="center" style="padding:28px 20px 32px;">
+    <div class="serif" style="font-family:${SERIF};font-size:20px;color:${TEXT};margin-bottom:14px;">F&ouml;lj oss p&aring; sociala medier!</div>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>
+      <td style="padding:0 5px;"><a href="${escapeHtml(SOCIAL_LINKS.linkedin)}"><img src="${src("icon-linkedin")}" width="28" height="28" alt="LinkedIn" style="display:block;border:0;width:28px;height:28px;" /></a></td>
+      <td style="padding:0 5px;"><a href="${escapeHtml(SOCIAL_LINKS.instagram)}"><img src="${src("icon-instagram")}" width="28" height="28" alt="Instagram" style="display:block;border:0;width:28px;height:28px;" /></a></td>
+      <td style="padding:0 5px;"><a href="${escapeHtml(SOCIAL_LINKS.tiktok)}"><img src="${src("icon-tiktok")}" width="28" height="28" alt="TikTok" style="display:block;border:0;width:28px;height:28px;" /></a></td>
+    </tr></table>
+  </td></tr>
+
+  <!-- Support -->
+  <tr><td bgcolor="${LAVENDER_BAND}" style="background-color:${LAVENDER_BAND};padding:24px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr><td class="box" bgcolor="#ffffff" align="center" style="background-color:#ffffff;padding:26px 24px 28px;">
+        <img src="${src("icon-heart")}" width="56" height="44" alt="" style="display:block;margin:0 auto 12px;border:0;width:56px;height:44px;" />
+        <div style="font-family:${SANS};font-size:14px;line-height:1.7;color:${TEXT};">Du &auml;r varmt v&auml;lkommen att mejla <a href="mailto:${SUPPORT_EMAIL}" style="background-color:${HIGHLIGHT};color:${TEXT};font-weight:700;text-decoration:none;padding:2px 8px;border-radius:999px;">${SUPPORT_EMAIL}</a> om du har fr&aring;gor, feedback eller vill boka ett m&ouml;te f&ouml;r att bli PRO-anv&auml;ndare!</div>
+      </td></tr>
+    </table>
+  </td></tr>
+
+  <!-- Sidfot -->
+  <tr><td bgcolor="${FOOTER_BG}" align="center" style="background-color:${FOOTER_BG};padding:30px 20px 34px;">
+    <img src="${src("some-logo")}" width="80" height="39" alt="SoMe" style="display:block;margin:0 auto 18px;width:80px;height:auto;border:0;" />
+    <div style="font-family:${SANS};font-size:12px;color:${TEXT_MUTED};">Du f&aring;r det h&auml;r mejlet varje vecka med trender inom ${escapeHtml(nicheLabel)} fr&aring;n SoMe.<br>Vill du inte l&auml;ngre f&aring; v&aring;ra utskick? <a href="${escapeHtml(unsubscribeUrl)}" style="color:${TEXT_MUTED};text-decoration:underline;">Avregistrera dig h&auml;r</a>.</div>
+  </td></tr>
 
 </table>
-<!--[if mso]>
-</td></tr>
-</table>
-<![endif]-->
+<!--[if mso]></td></tr></table><![endif]-->
 </td></tr>
 </table>
 </body>
 </html>`;
 
-  const text = renderPlainText(data, featured, rest, ctaUrl, unsubscribeUrl);
+  const attachments: EmailAttachment[] =
+    options.imageMode === "data-uri"
+      ? []
+      : images.map((i) => ({
+          contentId: i.contentId,
+          filename: i.filename,
+          contentType: i.contentType,
+          contentBase64: i.content.toString("base64"),
+        }));
 
-  return { subject, previewText, html, text, fromName, fromEmail, replyTo };
+  return {
+    subject,
+    previewText,
+    html,
+    text: renderPlainText(data, trends, ctaUrl, unsubscribeUrl),
+    fromName,
+    fromEmail,
+    replyTo,
+    attachments,
+  };
 }

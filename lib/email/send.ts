@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import type { EmailAttachment } from "./types";
 
 let client: Resend | null = null;
 
@@ -22,6 +23,8 @@ export async function sendTrendDigest(params: {
   fromName: string;
   fromEmail: string;
   replyTo: string;
+  /** Inbäddade bilder (cid:). Utan dem syns inga bilder i mejlet. */
+  attachments: EmailAttachment[];
 }): Promise<void> {
   const resend = getResend();
   const { error } = await resend.emails.send({
@@ -31,6 +34,12 @@ export async function sendTrendDigest(params: {
     subject: params.subject,
     html: params.html,
     text: params.text,
+    attachments: params.attachments.map((a) => ({
+      filename: a.filename,
+      content: Buffer.from(a.contentBase64, "base64"),
+      contentType: a.contentType,
+      contentId: a.contentId,
+    })),
   });
 
   if (error) {

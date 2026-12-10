@@ -10,7 +10,7 @@ export async function hasAlreadySent(
   const { data, error } = await supabase
     .from("trend_digest_log")
     .select("id")
-    .eq("subscriber_id", subscriberId)
+    .eq("user_id", subscriberId)
     .eq("week_number", week)
     .eq("year", year)
     .eq("status", "sent")
@@ -28,10 +28,13 @@ export async function logDigestResult(params: {
   year: number;
   status: "sent" | "failed";
   error?: string;
+  /** Trendbranschen mejlet byggdes för. */
+  branch?: string | null;
 }): Promise<void> {
   const supabase = getSupabaseAdmin();
   const { error } = await supabase.from("trend_digest_log").insert({
-    subscriber_id: params.subscriberId,
+    user_id: params.subscriberId,
+    branch: params.branch ?? null,
     week_number: params.week,
     year: params.year,
     status: params.status,

@@ -8,6 +8,7 @@ export const mockSubscribers: Subscriber[] = [
     email: "anna@example.com",
     name: sampleEmailRequest.recipientName,
     niche: sampleEmailRequest.niche,
+    industryRaw: sampleEmailRequest.niche,
     unsubscribeToken: "mock-token-1",
   },
 ];

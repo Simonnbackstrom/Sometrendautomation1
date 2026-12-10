@@ -1,19 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { renderTrendsEmail } from "@/lib/email/template";
 import { sampleEmailRequest } from "@/lib/email/sample-data";
-import type { GenerateEmailRequest, TrendItem } from "@/lib/email/types";
+import { isTrendPlatform, type GenerateEmailRequest, type TrendItem } from "@/lib/email/types";
+
+const optionalNumber = (v: unknown) => v === undefined || v === null || typeof v === "number";
+const optionalString = (v: unknown) => v === undefined || typeof v === "string";
 
 function isTrendItem(value: unknown): value is TrendItem {
   if (typeof value !== "object" || value === null) return false;
   const t = value as Record<string, unknown>;
   return (
     typeof t.platform === "string" &&
+    isTrendPlatform(t.platform) &&
     typeof t.title === "string" &&
     typeof t.description === "string" &&
-    typeof t.growthPercent === "number" &&
-    Array.isArray(t.sparkline) &&
-    t.sparkline.length >= 2 &&
-    t.sparkline.every((v) => typeof v === "number")
+    optionalString(t.url) &&
+    optionalString(t.thumbnailUrl) &&
+    optionalString(t.leadIn) &&
+    optionalString(t.howToUse) &&
+    optionalNumber(t.views) &&
+    optionalNumber(t.likes) &&
+    optionalNumber(t.engagement) &&
+    optionalNumber(t.growthPercent) &&
+    (t.sparkline === undefined ||
+      (Array.isArray(t.sparkline) && t.sparkline.length >= 2 && t.sparkline.every((v) => typeof v === "number")))
   );
 }
 
@@ -38,7 +48,7 @@ function validateRequest(body: unknown): { data: GenerateEmailRequest } | { erro
   if (!b.trends.every(isTrendItem)) {
     return {
       error:
-        "each trend requires platform, title, description, growthPercent, and a sparkline array with at least 2 numbers",
+        "each trend requires platform (tiktok or instagram), title and description; views/likes/engagement/growthPercent must be numbers and sparkline (if set) at least 2 numbers",
     };
   }
   if (b.ctaUrl !== undefined && typeof b.ctaUrl !== "string") {
@@ -58,7 +68,7 @@ function validateRequest(body: unknown): { data: GenerateEmailRequest } | { erro
       recipientName: b.recipientName,
       niche: b.niche,
       weekNumber: b.weekNumber,
-      trends: b.trends as TrendItem[],
+      trends: (b.trends as TrendItem[]).map((t) => ({ ...t, platform: t.platform.toLowerCase() as TrendItem["platform"] })),
       ctaUrl: b.ctaUrl as string | undefined,
       unsubscribeUrl: b.unsubscribeUrl as string | undefined,
       fromName: b.fromName as string | undefined,
@@ -93,7 +103,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const email = renderTrendsEmail(result.data);
+    const email = await renderTrendsEmail(result.data);
     return NextResponse.json(email);
   } catch (err) {
     const message = err instanceof Error ? err.message : "failed to render email";
@@ -102,8 +112,10 @@ export async function POST(request: NextRequest) {
 }
 
 // Renders sample data as HTML in the browser for quick visual checks.
+// Bilderna ligger här direkt i HTML:en (data-URI) eftersom en webbläsare inte
+// kan visa cid:-bilder — riktiga mejl använder inline-bilagor (POST ovan).
 export async function GET() {
-  const email = renderTrendsEmail(sampleEmailRequest);
+  const email = await renderTrendsEmail(sampleEmailRequest, { imageMode: "data-uri" });
   return new NextResponse(email.html, {
     headers: { "content-type": "text/html; charset=utf-8" },
   });
