@@ -44,3 +44,6 @@ next-env.d.ts
 # Lokala test- och rapportfiler (innehaller nycklar/personuppgifter)
 testutskick*
 branscher-*
+
+# Skärmdumpar från designarbetet, hör inte till koden
+Claude outputs/
