@@ -25,6 +25,12 @@ export async function sendTrendDigest(params: {
   replyTo: string;
   /** Inbäddade bilder (cid:). Utan dem syns inga bilder i mejlet. */
   attachments: EmailAttachment[];
+  /**
+   * Adress för avregistrering med ett klick (RFC 8058). Ger Gmail och Apple
+   * Mail en egen "Avregistrera"-knapp högst upp i mejlet, och Gmail kräver
+   * den för massutskick.
+   */
+  oneClickUnsubscribeUrl?: string;
 }): Promise<void> {
   const resend = getResend();
   const { error } = await resend.emails.send({
@@ -34,6 +40,12 @@ export async function sendTrendDigest(params: {
     subject: params.subject,
     html: params.html,
     text: params.text,
+    headers: params.oneClickUnsubscribeUrl
+      ? {
+          "List-Unsubscribe": `<${params.oneClickUnsubscribeUrl}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        }
+      : undefined,
     attachments: params.attachments.map((a) => ({
       filename: a.filename,
       content: Buffer.from(a.contentBase64, "base64"),

@@ -248,6 +248,9 @@ export async function POST(request: NextRequest) {
         fromEmail: email.fromEmail,
         replyTo: email.replyTo,
         attachments: email.attachments,
+        oneClickUnsubscribeUrl: isTest
+          ? undefined
+          : `${APP_BASE_URL}/api/trend-digest/unsubscribe?t=${subscriber.unsubscribeToken}`,
       };
       if (REAL_SEND) {
         await sendTrendDigest(sendParams);
